@@ -5,7 +5,10 @@ Usage:
   # 1) Draft from the script alone (timestamps estimated, silent video):
   python3 make_video.py script.txt
 
-  # 2) Final: after recording narration and exporting an SRT from TurboScribe:
+  # 2) Final, straight from your recording (pauses between sentences are used to align):
+  python3 make_video.py script.txt --audio narration.m4a
+
+  # 3) Or with an SRT exported from TurboScribe:
   python3 make_video.py narration.srt --audio narration.mp3
 
 Outputs go to ./out/: frames/*.png, timeline.srt, video.mp4, thumbnail.png
@@ -61,6 +64,38 @@ def split_long(cues, max_len=3.0):
 def fmt(t):
     ms = int(round(t * 1000))
     return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+
+def align_to_audio(lines, audio, noise_db=-35, min_sil=0.25):
+    """Align known script lines to a narration file using the pauses between sentences."""
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                "-of", "csv=p=0", audio], capture_output=True, text=True, check=True).stdout)
+    log = subprocess.run(["ffmpeg", "-hide_banner", "-i", audio, "-af",
+                          f"silencedetect=noise={noise_db}dB:d={min_sil}", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", log)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", log)]
+    sils = list(zip(starts, ends + [dur] * (len(starts) - len(ends))))
+    lead = sils[0][1] if sils and sils[0][0] < 0.05 else 0.0
+    tail = sils[-1][0] if sils and sils[-1][1] >= dur - 0.05 else dur
+    inner = [(a, b) for a, b in sils if a > lead + 0.1 and b < tail - 0.1]
+    weights = [len(l) for l in lines]
+    total, acc, cuts, used = sum(weights), 0, [], set()
+    for w in weights[:-1]:
+        acc += w
+        expect = lead + (tail - lead) * acc / total
+        prev = cuts[-1] if cuts else lead
+        cands = [(abs((a + b) / 2 - expect) - 0.5 * (b - a), i) for i, (a, b) in enumerate(inner)
+                 if i not in used and (a + b) / 2 > prev + 0.6]
+        if cands:
+            _, i = min(cands)
+            used.add(i)
+            cuts.append((inner[i][0] + inner[i][1]) / 2)
+        else:
+            cuts.append(max(expect, prev + 0.6))
+    bounds = [0.0] + cuts + [dur]
+    print(f"audio {dur:.1f}s, {len(inner)} pauses found, {len(lines)} lines aligned")
+    return [(bounds[k], bounds[k + 1], lines[k]) for k in range(len(lines))]
 
 
 # ---------------------------------------------------------------- wobbly paint
@@ -343,7 +378,13 @@ def main():
     a = ap.parse_args()
 
     raw = open(a.input, encoding="utf-8").read()
-    cues = parse_srt(raw) if a.input.lower().endswith(".srt") else estimate_from_script(raw)
+    if a.input.lower().endswith(".srt"):
+        cues = parse_srt(raw)
+    elif a.audio:
+        lines = [l.strip() for l in raw.splitlines() if l.strip() and not l.strip().startswith("#")]
+        cues = align_to_audio(lines, a.audio)
+    else:
+        cues = estimate_from_script(raw)
     shots = split_long(cues, a.max_shot)
 
     fdir = os.path.join(a.out, "frames")

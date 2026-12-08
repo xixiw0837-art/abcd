@@ -16,6 +16,9 @@
 2. **拿时间戳**：上传到 TurboScribe（或剪映的“识别字幕”），导出 `narration.srt`。
 3. **生成成片**：
    ```bash
+   # 直接用录音：按句间停顿自动对齐（每句之间停半秒）
+   python3 make_video.py script.txt --audio narration.m4a
+   # 或者用 TurboScribe 导出的字幕
    python3 make_video.py narration.srt --audio narration.mp3
    ```
    `out/video.mp4` 就是成片，画面会自动对齐你的真实语速。然后上传到 YouTube。
