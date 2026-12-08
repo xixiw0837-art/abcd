@@ -231,6 +231,72 @@ class Paint:
         for s in (2.5, -2.5):
             self.line([(x1, y1), (x1 - 60 * math.cos(a + s / 3), y1 - 60 * math.sin(a + s / 3))], 12, c)
 
+    def snowball(self, x, y, r):
+        self.line([(x - 420, y + r), (x + 300, y + r)], 7, (150, 180, 220))
+        for k, rr in enumerate((r * 0.3, r * 0.55)):
+            self.circle(x - 330 + k * 130, y + r - rr, rr, fill=(240, 248, 255))
+        self.circle(x + 120, y, r, fill=(240, 248, 255))
+        self.text("¥", x + 120, y, int(r * 0.9), BLUE)
+
+    def clock(self, x, y, r=150):
+        self.circle(x, y, r, fill="white")
+        for k in range(12):
+            a = math.radians(k * 30)
+            self.line([(x + r * 0.8 * math.cos(a), y + r * 0.8 * math.sin(a)),
+                       (x + r * 0.92 * math.cos(a), y + r * 0.92 * math.sin(a))], 5)
+        self.line([(x, y), (x, y - r * 0.7)], 9)
+        self.line([(x, y), (x + r * 0.5, y + r * 0.2)], 9)
+
+    def umbrella(self, x, y):
+        self.d.pieslice([x - 220, y - 200, x + 220, y + 120], 180, 360, fill=BLUE)
+        self.d.arc([x - 220, y - 200, x + 220, y + 120], 180, 360, fill=INK, width=7)
+        self.line([(x - 220, y - 40), (x + 220, y - 40)])
+        self.line([(x, y - 200), (x, y + 70)])
+        self.d.arc([x, y + 35, x + 70, y + 105], 0, 180, fill=INK, width=7)
+        for k in range(6):
+            dx = -300 + k * 120
+            self.line([(x + dx, y - 270 + (k % 2) * 30), (x + dx - 20, y - 225 + (k % 2) * 30)], 5, BLUE)
+
+    def pie(self, x, y, r=230, hi=None):
+        parts = [(50, GREEN, "必需 50%"), (30, YELLOW, "想要 30%"), (20, PINK, "存钱 20%")]
+        a0 = -90
+        for k, (pct, col, lbl) in enumerate(parts):
+            a1 = a0 + pct * 3.6
+            off = 30 if hi == k else 0
+            mid = math.radians((a0 + a1) / 2)
+            cx, cy = x + off * math.cos(mid), y + off * math.sin(mid)
+            self.d.pieslice([cx - r, cy - r, cx + r, cy + r], a0, a1, fill=col, outline=INK, width=7)
+            self.text(lbl, x + (r + 170) * math.cos(mid), y + (r + 95) * math.sin(mid), 52,
+                      RED if hi == k else INK)
+            a0 = a1
+
+    def house(self, x, y):
+        self.rect(x - 150, y - 200, x + 150, y, fill=(250, 235, 210))
+        self.d.polygon([(x - 190, y - 200), (x, y - 360), (x + 190, y - 200)], fill=RED)
+        self.line([(x - 190, y - 200), (x, y - 360), (x + 190, y - 200)])
+        self.rect(x - 40, y - 110, x + 40, y, fill=BROWN, w=5)
+
+    def basket(self, x, y):
+        cols = [RED, BLUE, GREEN, YELLOW, PINK, (160, 100, 220)]
+        for k in range(9):
+            self.circle(x - 130 + (k % 5) * 65, y - 120 - (k // 5) * 60, 32, fill=cols[k % 6], w=4)
+        self.d.polygon([(x - 200, y - 110), (x + 200, y - 110), (x + 150, y + 60), (x - 150, y + 60)], fill=(210, 170, 110))
+        self.line([(x - 200, y - 110), (x + 200, y - 110), (x + 150, y + 60), (x - 150, y + 60), (x - 200, y - 110)])
+        for k in (-1, 0, 1):
+            self.line([(x - 180, y - 60 + k * 45 + 45), (x + 180, y - 60 + k * 45 + 45)], 4)
+
+    def wave(self, x, y):
+        pts = [(x - 330 + i * 12, y - 60 * math.sin(i / 6) - i * 3) for i in range(56)]
+        self.line(pts, 10, BLUE)
+
+    def compare_bars(self, x, y, a_lbl, b_lbl, ratio):
+        self.rect(x - 220, y - 420, x - 60, y, fill=GREEN)
+        self.rect(x + 60, y - int(420 * ratio), x + 220, y, fill=(180, 180, 180))
+        self.text(a_lbl, x - 140, y - 470, 56, GREEN)
+        self.text(b_lbl, x + 140, y - int(420 * ratio) - 50, 56)
+        self.text("30年", x - 140, y + 50, 46)
+        self.text("20年", x + 140, y + 50, 46)
+
     def big_x(self, x, y, r=90):
         self.line([(x - r, y - r), (x + r, y + r)], 18, RED)
         self.line([(x + r, y - r), (x - r, y + r)], 18, RED)
@@ -246,7 +312,15 @@ CN_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
 
 def scene_for(text):
     rules = [
-        (r"点个订阅|下期", "subscribe"), (r"第.个陷阱", "trap"), (r"咖啡|拿铁", "coffee"), (r"一年|七千|多少|长大|看起来不多|重复的小钱", "grow"),
+        (r"点个订阅|下期|我们下期见", "subscribe"),
+        (r"晚十年|差了将近", "compare"), (r"复利|滚雪球|生利息|雪球", "snowball"),
+        (r"时间长|越早|别中途", "clock"), (r"备用金|应急|失业|生病|七千五", "umbrella"),
+        (r"定投|固定日期", "dca"), (r"指数基金|分散", "basket"), (r"波动|亏钱", "wave"),
+        (r"五零三零|分成三份|这个公式", "pie"), (r"百分之五十|必需|两千五|房租", "need"),
+        (r"百分之三十|想要|聚餐|一千五", "want"), (r"百分之二十，用来|一千块，工资", "save20"),
+        (r"三十六万|六十九万|三十三万|自己赚|收益百分之四|一千块", "money_big"),
+        (r"收藏", "bookmark"), (r"月月光", "broke"), (r"让它自己长大|三件事|普通人", "idea"),
+        (r"只存一百块", "piggy"), (r"第.个陷阱", "trap"), (r"咖啡|拿铁", "coffee"), (r"一年|七千|多少|长大|看起来不多|重复的小钱", "grow"),
         (r"续费|会员|订阅你|云盘|健身", "subs"), (r"手机|关掉", "phone_x"), (r"满减|多买|省了", "cart"),
         (r"分期|利息|负担|两百块", "installment"), (r"情绪|心情|快递|快乐", "mood"), (r"方法|怎么办", "idea"),
         (r"存起来|先存|百分之", "piggy"), (r"点个订阅|下期", "subscribe"), (r"工资|月底|一分不剩", "broke"),
@@ -332,6 +406,52 @@ def draw_scene(p, name, text, variant):
         p.stick(fx, base, "hold", "smile")
         p.rect(px - 180, base - 380, px + 180, base - 140, fill=BROWN)
         p.coins(px, base - 420, 3)
+    elif name == "snowball":
+        p.stick(fx, base, "point", "smile")
+        p.snowball(px, base - 220, 120 + 40 * (variant % 2))
+    elif name == "clock":
+        p.stick(fx, base, "think", "flat")
+        p.clock(px, base - 380)
+    elif name == "umbrella":
+        p.stick(px, base, "up", "smile")
+        p.umbrella(px, base - 540)
+        p.text("3-6个月生活费", fx, 300, 80, BLUE)
+    elif name == "dca":
+        p.stick(fx, base, "point", "smile")
+        p.calendar(px, base - 330)
+        p.coin(px + 110, base - 230, 40)
+        p.text("每月自动", px, 230, 90, GREEN)
+    elif name == "basket":
+        p.stick(fx, base, "hold", "smile")
+        p.basket(px, base - 120)
+        p.text("分散", px, 300, 100, GREEN)
+    elif name == "wave":
+        p.stick(fx, base, "stand", "shock" if variant else "flat")
+        p.wave(px, base - 380)
+        p.text("不构成投资建议", px, 220, 64, RED)
+    elif name in ("pie", "need", "want", "save20"):
+        hi = {"pie": None, "need": 0, "want": 1, "save20": 2}[name]
+        p.stick(fx, base, "point", "smile")
+        p.pie(px, base - 380, 220, hi)
+        m = re.search(r"(两千五|一千五|一千块)", text)
+        if m:
+            p.text({"两千五": "¥2500", "一千五": "¥1500", "一千块": "¥1000"}[m.group(1)], fx, 260, 100, RED)
+    elif name == "money_big":
+        p.stick(fx, base, "up" if variant % 2 == 0 else "hold", "shock")
+        for i, n in enumerate([3, 6, 10, 15]):
+            p.coins(px - 270 + i * 180, base - 20, n)
+        m = re.search(r"([一二三四五六七八九十]+万|百分之四|一千块)", text)
+        if m:
+            lbl = {"百分之四": "年化 4%", "一千块": "¥1000 / 月"}.get(m.group(1), m.group(1))
+            p.text(lbl, px, 220, 120, RED)
+    elif name == "compare":
+        p.stick(fx, base, "sad", "shock")
+        p.compare_bars(px, base - 80, "69万", "37万", 37 / 69)
+    elif name == "bookmark":
+        p.stick(fx, base, "point", "smile")
+        p.d.polygon([(px - 120, base - 560), (px + 120, base - 560), (px + 120, base - 160),
+                     (px, base - 260), (px - 120, base - 160)], fill=YELLOW, outline=INK, width=7)
+        p.text("收藏", px, base - 420, 80)
     else:
         p.stick(fx, base, "think", "flat")
         p.text("?", fx + 140, base - 520, 200)
@@ -415,7 +535,16 @@ def main():
     subprocess.run(cmd, check=True)
     print("video:", out_mp4)
 
-    thumbnail(("存不下钱？", "5个隐形陷阱"), os.path.join(a.out, "thumbnail.png"))
+    m = re.search(r"^# thumb:\s*(.+?)\|(.+)$", raw, re.M)
+    thumbnail((m.group(1).strip(), m.group(2).strip()) if m else ("存不下钱？", "5个隐形陷阱"),
+              os.path.join(a.out, "thumbnail.png"))
+    chapters = [(int(n), t.strip()) for n, t in re.findall(r"^# chapter:\s*(\d+)\s+(.+)$", raw, re.M)]
+    if chapters:
+        with open(os.path.join(a.out, "chapters.txt"), "w", encoding="utf-8") as f:
+            for n, t in chapters:
+                sec = int(cues[n - 1][0]) if n > 1 else 0
+                f.write(f"{sec // 60}:{sec % 60:02d} {t}\n")
+        print("chapters:", os.path.join(a.out, "chapters.txt"))
     print("thumbnail:", os.path.join(a.out, "thumbnail.png"))
 
 

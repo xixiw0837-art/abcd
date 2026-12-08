@@ -1,2 +1,5 @@
 out/frames/
 out/concat.txt
+ep*/out/frames/
+ep*/out/concat.txt
+__pycache__/

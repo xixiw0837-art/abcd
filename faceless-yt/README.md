@@ -3,7 +3,14 @@
 按截图里的流程实现：**脚本 → 真人旁白 → 时间戳 → 每 2–3 秒一张手绘火柴人图 → 合成视频**。
 图像不需要 Higgsfield，也不用付费生成：`make_video.py` 直接画出 MS Paint 风格的火柴人画面，并用 ffmpeg 合成。
 
-## 已经做好的（第 1 期）
+## 已经做好的
+- **频道**：头像 `channel/avatar.png`、横幅 `channel/banner.png`、频道名和简介（见 `UPLOAD.md`）
+- **3 期草稿**：`script.txt`（第1期）、`ep02/script.txt`（复利）、`ep03/script.txt`（50/30/20 预算），每期都有 `out/video.mp4`、`thumbnail.png`、`timeline.srt`、`chapters.txt`
+- **上传文案**：`UPLOAD.md` 里有每期的标题、简介、标签、置顶评论和上传设置
+
+脚本开头的 `# thumb: 第一行|第二行` 控制封面文字，`# chapter: 行号 标题` 用来生成 YouTube 章节。
+
+### 第 1 期文件
 | 文件 | 内容 |
 |---|---|
 | `script.txt` | 第 1 期脚本《为什么你总是存不下钱？5 个隐形花钱陷阱》，24 句，约 2 分钟 |
